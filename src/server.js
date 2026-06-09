@@ -84,10 +84,12 @@ class PreviewServer {
 
     if (urlPath.endsWith('/')) urlPath += 'index.html';
 
-    // 경로 탈출 방지
-    const filePath = path.normalize(path.join(this.root, urlPath));
-    const rootWithSep = this.root.endsWith(path.sep) ? this.root : this.root + path.sep;
-    if (filePath !== this.root && !filePath.startsWith(rootWithSep)) {
+    // 경로 탈출 방지(Windows 대소문자 무시 비교 포함)
+    const root = path.resolve(this.root);
+    const filePath = path.resolve(root, '.' + urlPath.replace(/\\/g, '/'));
+    const rootWithSep = root.endsWith(path.sep) ? root : root + path.sep;
+    const norm = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+    if (filePath !== root && !norm(filePath).startsWith(norm(rootWithSep))) {
       res.writeHead(403);
       res.end('forbidden');
       return;
@@ -112,12 +114,13 @@ class PreviewServer {
       // 서비스워커가 루트 스코프를 가질 수 있게 허용
       if (ext === '.js') headers['Service-Worker-Allowed'] = '/';
       res.writeHead(200, headers);
-      fs.createReadStream(filePath)
-        .on('error', () => {
-          if (!res.headersSent) res.writeHead(500);
-          res.end();
-        })
-        .pipe(res);
+      const stream = fs.createReadStream(filePath);
+      stream.on('error', () => {
+        // 헤더 전송 후엔 res.end() 중복 호출 대신 소켓 파기
+        if (!res.headersSent) { res.writeHead(500); res.end(); }
+        else res.destroy();
+      });
+      stream.pipe(res);
     });
   }
 }

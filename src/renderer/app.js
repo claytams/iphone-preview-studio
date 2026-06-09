@@ -27,6 +27,7 @@
 
   // ── 기기 셀렉트 옵션 채우기(그룹) ──
   function populateDeviceSelect(sel) {
+    if (!Array.isArray(window.DEVICES)) { console.error('DEVICES 로드 실패'); return; }
     let curGroup = null, gEl = null;
     window.DEVICES.forEach((d, i) => {
       const o = document.createElement('option');
@@ -65,6 +66,7 @@
     u.sel.classList.toggle('hidden', isPrimary);   // 1차 유닛은 툴바로 제어
     u.sel.addEventListener('change', () => {
       u.deviceIndex = parseInt(u.sel.value, 10);
+      if (u.isPrimary) $('device').value = u.sel.value;   // 툴바와 동기화
       renderUnit(u); fitAll();
     });
     return u;
@@ -94,13 +96,13 @@
     u.statusBar.style.height = barH + 'px';
     u.statusBar.classList.toggle('hidden', !(T.status && !land));
 
-    if (d.chrome === 'notch' && T.chrome) {
+    if (d.chrome === 'notch' && T.chrome && d.notch) {
       u.notch.classList.remove('hidden');
       if (land) { u.notch.style.cssText = `width:${d.notch.h}px;height:${d.notch.w}px;top:50%;left:0;transform:translateY(-50%);border-radius:0 22px 22px 0;background:#000;position:absolute;`; }
       else { u.notch.style.cssText = `width:${d.notch.w}px;height:${d.notch.h}px;top:0;left:50%;transform:translateX(-50%);border-radius:0 0 22px 22px;background:#000;position:absolute;`; }
     } else u.notch.classList.add('hidden');
 
-    if (d.chrome === 'island' && T.chrome) {
+    if (d.chrome === 'island' && T.chrome && d.island) {
       u.island.classList.remove('hidden');
       if (land) { u.island.style.cssText = `width:${d.island.h}px;height:${d.island.w}px;left:${d.island.top}px;top:50%;transform:translateY(-50%);`; }
       else { u.island.style.cssText = `width:${d.island.w}px;height:${d.island.h}px;top:${d.island.top}px;left:50%;transform:translateX(-50%);`; }
@@ -129,6 +131,7 @@
     const gaps = 28 * Math.max(0, units.length - 1);
     let sumW = 0, maxH = 0;
     units.forEach((u) => { sumW += u.phone.offsetWidth; maxH = Math.max(maxH, u.phone.offsetHeight); });
+    if (sumW <= 0 || maxH <= 0) return;   // 측정 불가(미부착/숨김) — 0으로 나눔 방지
     const availW = Math.max(80, stage.clientWidth - 48 - gaps);
     const availH = Math.max(80, stage.clientHeight - 64);
     let scale;
@@ -152,6 +155,7 @@
     u.iframe.src = url;
   }
   function loadPreview(url) {
+    if (!url) { setHint('미리보기를 불러오지 못했습니다 (서버 시작 실패).'); return; }
     state.previewUrl = url;
     units.forEach((u) => applySrc(u, url));
     $('addr').value = url;
@@ -160,7 +164,8 @@
     if (!state.previewUrl) return;
     const url = state.previewUrl;
     units.forEach((u) => { try { u.iframe.src = 'about:blank'; } catch (e) {} });
-    setTimeout(() => units.forEach((u) => { u.iframe.src = url; }), 30);
+    // applySrc로 재로드해 현재 모드의 sandbox 설정이 항상 정확히 적용되게 함
+    setTimeout(() => units.forEach((u) => applySrc(u, url)), 60);
   }
 
   // ── 편집기 ──
@@ -275,7 +280,14 @@
   async function shoot(kind) {
     const u = units[0];
     const el = kind === 'frame' ? u.phone : u.screen;
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    await new Promise((res) => setTimeout(res, 120));
     const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.top < -1 || r.left < -1 ||
+        r.bottom > window.innerHeight + 1 || r.right > window.innerWidth + 1) {
+      flash('폰이 화면에 다 안 들어와요 — "맞춤"으로 줄인 뒤 다시 찍어주세요.');
+      return;
+    }
     const name = (kind === 'frame' ? 'mockup' : 'screen') + '-' + dev(u.deviceIndex).id + '.png';
     const p = await window.api.captureSave({ x: r.left, y: r.top, width: r.width, height: r.height }, name);
     flash(p ? '📷 저장 → ' + p : '스크린샷 취소');
@@ -312,10 +324,12 @@
     if (on && units.length < 2) {
       const u2 = makeUnit(pickSecondDevice(units[0].deviceIndex), false);
       units.push(u2);
-      if (state.previewUrl) applySrc(u2, state.previewUrl);
+      applySrc(u2, state.previewUrl || 'about:blank');
     } else if (!on && units.length > 1) {
       const u = units.pop(); u.root.remove();
     }
+    // 비교 모드에선 1차 폰에도 개별 기기 셀렉트를 노출(각 폰마다 선택 가능)
+    if (units[0]) units[0].sel.classList.toggle('hidden', !on);
     applyAll();
   }
 
@@ -367,6 +381,7 @@
     const n = window.DEVICES.length;
     units[0].deviceIndex = (units[0].deviceIndex + dir + n) % n;
     $('device').value = String(units[0].deviceIndex);
+    units[0].sel.value = String(units[0].deviceIndex);
     renderUnit(units[0]); fitAll();
   }
   function toggleRotate() { state.landscape = !state.landscape; applyAll(); }
@@ -387,6 +402,7 @@
 
     $('device').addEventListener('change', () => {
       units[0].deviceIndex = parseInt($('device').value, 10);
+      units[0].sel.value = $('device').value;   // 1차 폰 개별 셀렉트 동기화
       renderUnit(units[0]); fitAll();
     });
     $('rotate').addEventListener('click', toggleRotate);

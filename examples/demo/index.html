@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b8cff">
+<title>Demo App</title>
+<style>
+  :root{
+    --bg:#f3f5f9; --card:#ffffff; --text:#10131a; --sub:#6b7480;
+    --brand:#3b6cff; --brand2:#6a4bff; --line:#e7ebf2;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1217; --card:#171b22; --text:#eef1f6; --sub:#9aa3b2; --line:#252a33; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:'Apple SD Gothic Neo','Segoe UI',system-ui,sans-serif;
+    display:flex; flex-direction:column; min-height:100dvh;
+  }
+  header{
+    padding:calc(env(safe-area-inset-top) + 14px) 20px 14px;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));
+    color:#fff; border-radius:0 0 22px 22px;
+  }
+  header .row{display:flex; align-items:center; justify-content:space-between;}
+  header h1{font-size:22px; margin:0; letter-spacing:-.4px;}
+  header .av{width:38px; height:38px; border-radius:50%; background:rgba(255,255,255,.25); display:grid; place-items:center; font-weight:700;}
+  header p{margin:10px 0 0; opacity:.92; font-size:13.5px;}
+  main{flex:1; padding:18px 16px 0; display:flex; flex-direction:column; gap:14px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px;
+    box-shadow:0 6px 20px rgba(20,30,60,.06);}
+  .card h2{margin:0 0 6px; font-size:16px;}
+  .card p{margin:0; color:var(--sub); font-size:13.5px; line-height:1.55;}
+  .stats{display:flex; gap:10px;}
+  .stat{flex:1; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; text-align:center;}
+  .stat b{display:block; font-size:22px; color:var(--brand);}
+  .stat span{font-size:11.5px; color:var(--sub);}
+  .cta{margin-top:auto; padding:16px 16px calc(env(safe-area-inset-bottom) + 16px);}
+  .cta button{width:100%; padding:15px; border:0; border-radius:14px; color:#fff; font-size:16px; font-weight:700;
+    background:linear-gradient(135deg,var(--brand),var(--brand2)); cursor:pointer;}
+  .pill{display:inline-block; font-size:11px; padding:3px 9px; border-radius:999px; background:rgba(59,108,255,.14); color:var(--brand); font-weight:600;}
+</style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <h1>Demo App</h1>
+      <div class="av">A</div>
+    </div>
+    <p>iPhone Preview Studio 데모 — 다크/라이트, 세이프에어리어, 반응형 확인용</p>
+  </header>
+  <main>
+    <div class="stats">
+      <div class="stat"><b>128</b><span>팔로워</span></div>
+      <div class="stat"><b>34</b><span>게시물</span></div>
+      <div class="stat"><b>5.0</b><span>평점</span></div>
+    </div>
+    <div class="card">
+      <span class="pill">NEW</span>
+      <h2 style="margin-top:8px">오늘의 추천</h2>
+      <p>이 화면은 <code>prefers-color-scheme</code>와 <code>env(safe-area-inset-*)</code>를 사용합니다.
+        상단 🌙/☀️ 토글로 다크·라이트가 바뀌고, 노치/홈바와 콘텐츠가 겹치지 않는지 확인하세요.</p>
+    </div>
+    <div class="card">
+      <h2>기기별 레이아웃</h2>
+      <p>⧉ 비교로 두 기기를 나란히, ← →로 기종 전환, R로 회전해 보세요.</p>
+    </div>
+  </main>
+  <div class="cta"><button>시작하기</button></div>
+</body>
+</html>

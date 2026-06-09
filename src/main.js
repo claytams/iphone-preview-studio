@@ -152,18 +152,26 @@ app.on('window-all-closed', () => {
 
 // 폴더를 정적 서버 루트로 지정하고 base URL 반환
 ipcMain.handle('server:serveDir', async (_e, dir) => {
-  server.setRoot(dir);
-  await server.start();
-  return server.baseUrl();
+  try {
+    server.setRoot(dir);
+    await server.start();
+    return server.baseUrl();
+  } catch (e) {
+    return null;
+  }
 });
 
 // 붙여넣기/편집 코드 → 임시폴더 index.html 로 기록 후 서빙
 ipcMain.handle('preview:writeCode', async (_e, html) => {
-  if (!tempDir) tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ips-'));
-  fs.writeFileSync(path.join(tempDir, 'index.html'), html, 'utf8');
-  server.setRoot(tempDir);
-  await server.start();
-  return server.baseUrl();
+  try {
+    if (!tempDir) tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ips-'));
+    fs.writeFileSync(path.join(tempDir, 'index.html'), html, 'utf8');
+    server.setRoot(tempDir);
+    await server.start();
+    return server.baseUrl();
+  } catch (e) {
+    return null;
+  }
 });
 
 // 열린 프로젝트의 파일 내용을 편집기에 동기화하려고 임의 파일 읽기
