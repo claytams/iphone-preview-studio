@@ -1,0 +1,15 @@
+# 의존성 / 빌드 산출물 (커밋 안 함)
+node_modules/
+dist/
+
+# postinstall(scripts/vendor.js)이 생성하는 vendor 파일
+src/renderer/vendor/
+
+# 로컬 도구/임시
+.claude/
+*.log
+__*.png
+__*.txt
+__*.html
+Thumbs.db
+.DS_Store

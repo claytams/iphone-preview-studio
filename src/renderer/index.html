@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; script-src 'self'; connect-src 'self' http://127.0.0.1:*; frame-src 'self' http://127.0.0.1:* https: http: blob: data:">
+<title>iPhone Preview Studio</title>
+<link rel="stylesheet" href="vendor/codemirror/lib/codemirror.css">
+<link rel="stylesheet" href="vendor/codemirror/theme/material-darker.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 툴바 1행 -->
+  <div class="toolbar">
+    <div class="brand"><span class="dot"></span> iPhone Preview Studio</div>
+    <div class="sep"></div>
+
+    <label class="field">기종 <select id="device" title="기기 선택"></select></label>
+    <button id="rotate" class="ic" title="가로/세로 회전 (R)">↻</button>
+    <button id="t-compare" class="toggle" title="기기 비교(두 대 나란히)">⧉ 비교</button>
+
+    <div class="sep"></div>
+    <button id="theme" class="ic" title="다크/라이트 미리보기 전환">🌙</button>
+
+    <div class="sep"></div>
+    <div class="toggles">
+      <button id="t-chrome" class="toggle on" title="노치/다이나믹아일랜드">🏝️</button>
+      <button id="t-status" class="toggle on" title="상태바">⌚</button>
+      <button id="t-home" class="toggle on" title="홈 인디케이터">―</button>
+      <button id="t-safe" class="toggle" title="세이프에어리어 가이드">⛶</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="zoom">
+      <button id="zoom-out" class="ic" title="축소">−</button>
+      <span id="zoom-label" title="줌">100%</span>
+      <button id="zoom-in" class="ic" title="확대">+</button>
+      <button id="zoom-fit" class="mini" title="화면 맞춤">맞춤</button>
+    </div>
+  </div>
+
+  <!-- 툴바 2행 (소스/주소) -->
+  <div class="subbar">
+    <button id="open-file">📄 파일</button>
+    <button id="open-folder">📂 폴더</button>
+    <div class="recent-wrap">
+      <button id="recent-btn" title="최근 연 항목">🕘 최근 ▾</button>
+      <div id="recent-menu" class="menu hidden"></div>
+    </div>
+    <div class="sep"></div>
+    <button id="save" title="저장 (Ctrl+S)">💾</button>
+    <button id="reload" title="새로고침 (Ctrl+R)">⟳</button>
+    <button id="t-watch" class="toggle on" title="파일 자동 감시 — 외부 수정 시 자동 새로고침">👁 자동감시</button>
+    <div class="sep"></div>
+    <button id="shot-frame" title="프레임 포함 스크린샷">📷 프레임</button>
+    <button id="shot-screen" title="화면만 스크린샷(앱스토어용)">📷 화면</button>
+
+    <div class="addr">
+      <span class="addr-ic">🔗</span>
+      <input id="addr" type="text" placeholder="주소를 입력하세요 (예: naver.com) — 엔터로 이동" spellcheck="false" />
+      <button id="addr-go" class="mini primary">이동</button>
+    </div>
+  </div>
+
+  <!-- 본문 -->
+  <div class="body">
+    <div class="editor-pane" id="editor-pane">
+      <div class="pane-head"><span>코드</span> <span class="file" id="file-label">제목 없음</span></div>
+      <div class="editor-host"><textarea id="fallback-editor" spellcheck="false"></textarea></div>
+    </div>
+
+    <div class="gutter" id="gutter"></div>
+
+    <div class="stage" id="stage">
+      <div class="phones" id="phones"></div>
+      <div class="hint" id="hint">📂 폴더/파일을 열거나, 왼쪽에 코드를 입력하거나, 위 주소창에 URL을 넣으세요.</div>
+    </div>
+  </div>
+</div>
+
+<!-- 기기 유닛 템플릿 (비교 시 복제) -->
+<template id="device-template">
+  <div class="device">
+    <div class="dbadge"><b class="d-name">–</b> · <b class="d-size">–</b> · DPR <b class="d-dpr">–</b></div>
+    <div class="phone-scale">
+      <div class="phone">
+        <span class="btn-side btn-mute"></span>
+        <span class="btn-side btn-volup"></span>
+        <span class="btn-side btn-voldn"></span>
+        <span class="btn-side btn-power"></span>
+        <div class="screen">
+          <iframe class="preview" src="about:blank" allow="autoplay; fullscreen"></iframe>
+          <div class="overlay">
+            <div class="status-bar">
+              <span class="time">9:41</span>
+              <span class="icons">
+                <svg width="17" height="11" viewBox="0 0 17 11"><g class="sig"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4" y="5" width="3" height="6" rx="1"/><rect x="8" y="3" width="3" height="8" rx="1"/><rect x="12" y="0" width="3" height="11" rx="1"/></g></svg>
+                <svg width="16" height="11" viewBox="0 0 16 11"><g class="sig"><path d="M8 2.2c2 0 3.8.8 5.1 2.1l1.1-1.1A9 9 0 0 0 8 .6 9 9 0 0 0 1.8 3.2l1.1 1.1A7.2 7.2 0 0 1 8 2.2Z"/><path d="M8 5.4c1.1 0 2.1.4 2.9 1.2l1.1-1.1A5.6 5.6 0 0 0 8 3.9a5.6 5.6 0 0 0-4 1.6l1.1 1.1A4.1 4.1 0 0 1 8 5.4Z"/><circle cx="8" cy="9" r="1.6"/></g></svg>
+                <svg width="27" height="13" viewBox="0 0 27 13"><g class="sig" fill="none"><rect x="1" y="1.5" width="21" height="10" rx="3" class="batt-stroke"/><rect x="2.5" y="3" width="17" height="7" rx="1.5" class="batt-fill"/><rect x="23.5" y="4.5" width="1.6" height="4" rx=".8" class="batt-cap"/></g></svg>
+              </span>
+            </div>
+            <div class="notch hidden"></div>
+            <div class="island hidden"></div>
+            <div class="safe-guide top hidden"><span class="lab">safe-top</span></div>
+            <div class="safe-guide bottom hidden"><span class="lab">safe-bottom</span></div>
+            <div class="home-indicator hidden"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <select class="unit-device hidden" title="이 기기 선택"></select>
+  </div>
+</template>
+
+<script src="vendor/codemirror/lib/codemirror.js"></script>
+<script src="vendor/codemirror/mode/xml/xml.js"></script>
+<script src="vendor/codemirror/mode/javascript/javascript.js"></script>
+<script src="vendor/codemirror/mode/css/css.js"></script>
+<script src="vendor/codemirror/mode/htmlmixed/htmlmixed.js"></script>
+<script src="vendor/codemirror/addon/edit/closebrackets.js"></script>
+<script src="vendor/codemirror/addon/edit/matchbrackets.js"></script>
+<script src="vendor/codemirror/addon/edit/closetag.js"></script>
+
+<script src="devices.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
